@@ -231,6 +231,14 @@ table.flujo td.mine{background:rgba(233,116,58,.07)}
 .ams-menu{white-space:nowrap;color:#fff;text-decoration:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;font-family:var(--font-title);font-weight:600;font-size:13px}
 @media(max-width:520px){.ams-menu span{display:none}}
 .ams-login-link{display:block;text-align:center;margin-top:18px;font-weight:600;color:var(--primary-3);text-decoration:none}
+@media(max-width:760px){.hide-m{display:none !important}}
+.clist{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:var(--r-md);padding:10px 12px;font-size:16px}
+.crow b{font-family:var(--font-title);font-size:20px}
+.cdel{border:2px solid var(--danger-c);background:#fff;color:var(--danger-c);border-radius:var(--r-pill);padding:10px 16px;min-height:44px;font-family:var(--font-title);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.cdel:active{background:var(--critbg)}
+.chk{align-items:flex-start;font-size:15px;margin-top:10px}.chk input{margin-top:2px;flex:0 0 auto;width:24px;height:24px}
+@media(max-width:560px){.mrow.corte{flex-direction:column;align-items:stretch}.mrow.corte .right{text-align:left}.mrow.corte .qbig{width:100% !important}}
 </style>
 </head>
 <body>
@@ -449,7 +457,7 @@ V.flujo = () => {
   const pendM = pend.reduce((s, r) => s + Math.max(0, r.producido - (r.cortado || 0)), 0), viejos = pend.filter(r => info(r).nivel !== 'ok');
   const viejosAnt = pend.filter(r => r.fecha < ws);
   return `${H(1, 'Flujo de lotes', 'Cada lote,', 'paso a paso')}
-  <div class="sub">Pedido → producido → cortado y envasado. Cada encargado completa su paso y los desvíos se calculan solos.</div>
+  <div class="sub ${soloPaso() ? 'hide-m' : ''}">Pedido → producido → cortado y envasado. Cada encargado completa su paso y los desvíos se calculan solos.</div>
   ${aviso()}
   ${soloPaso() ? '' : `<div class="grid g4" style="margin-top:8px">
     <div class="card kpi ${cump === null ? '' : desvNivel(cump - 100) === 'warn' ? 'warn' : 'okk'}"><div class="lbl">Cumplimiento producción</div><div class="val">${cump === null ? '—' : nf(cump) + '<small>%</small>'}</div><div class="det">${tot('producido')} producidos de ${tot('pedido')} pedidos (semana)</div></div>
@@ -457,7 +465,7 @@ V.flujo = () => {
     <div class="card kpi ${viejos.length ? 'warn' : ''}"><div class="lbl">Esperando corte</div><div class="val">${pendM} <small>moldes</small></div><div class="det">${pend.length} lote(s) · ${viejos.length ? viejos.length + ' con ' + cfg('dias_alerta') + '+ días' : 'ninguno demorado'}</div></div>
     <div class="card kpi dark"><div class="lbl">Lotes cerrados</div><div class="val">${cerr.length} <small>/ ${semana.length}</small></div><div class="det">de esta semana</div></div>
   </div>`}
-  ${viejosAnt.length && (!soloPaso() || canEdit('cortado')) ? `<div class="alert warn" style="margin-top:16px"><span>🟠</span><div>Hay <b>${viejosAnt.length} lote(s) de semanas anteriores</b> sin cortar: ${viejosAnt.map(r => `L${r.lote} ${fmtD(r.fecha)} ${esc(vCorto(r.variedad_id))}`).join(', ')}. <a href="#" onclick="UI.ws='${lunesDe(viejosAnt[0].fecha)}';render();return false">Ver esa semana</a></div></div>` : ''}
+  ${viejosAnt.length && !soloPaso() ? `<div class="alert warn" style="margin-top:16px"><span>🟠</span><div>Hay <b>${viejosAnt.length} lote(s) de semanas anteriores</b> sin cortar: ${viejosAnt.map(r => `L${r.lote} ${fmtD(r.fecha)} ${esc(vCorto(r.variedad_id))}`).join(', ')}. <a href="#" onclick="UI.ws='${lunesDe(viejosAnt[0].fecha)}';render();return false">Ver esa semana</a></div></div>` : ''}
   <div class="row" style="justify-content:space-between;margin:30px 0 14px">
     <h2 style="margin:0">Semana del ${fmtD(ws)} al ${fmtD(addDays(ws, 5))}</h2>
     <div class="row"><button class="btn sec sm" onclick="UI.ws='${addDays(ws, -7)}';render()">← Anterior</button>${ws !== lunesDe(t) ? `<button class="btn sec sm" onclick="UI.ws=null;render()">Hoy</button>` : ''}<button class="btn sec sm" onclick="UI.ws='${addDays(ws, 7)}';render()">Siguiente →</button></div>
@@ -514,9 +522,8 @@ function aviso() {
   if (!rol().edita.length) return `<div class="alert info" style="margin-bottom:8px"><span>👁</span><div>Tu usuario es de <b>solo consulta</b>.</div></div>`;
   const st = STAGES.find(s => rol().edita.includes(s.k)), prev = STAGES[st.n - 2];
   const pend = st.k === 'cortado' ? S.flujo.filter(r => isNum(r.producido) && !cerrado(r)) : S.flujo.filter(r => !isNum(r[st.k]) && (!prev || isNum(r[prev.k])));
-  return `<div class="card tarea"><div class="eyebrow"><span>${st.icon}</span>Tu paso · ${st.n} de 3</div><h3>${st.label}: <em>cuántos moldes ${st.verbo}</em></h3>
+  return `<div class="card tarea hide-m"><div class="eyebrow"><span>${st.icon}</span>Tu paso · ${st.n} de 3</div><h3>${st.label}: <em>cuántos moldes ${st.verbo}</em></h3>
     <div class="small muted">${st.k === 'cortado' ? 'Tocá <b>Cargar corte</b> en el lote. Podés hacer varias cargas por día o en días distintos; cuando terminás el lote, marcalo como <b>terminado</b> y lo que falte se cuenta como descarte.' : `Tocá <b>${st.k === 'pedido' ? 'Cargar pedido' : 'Cargar producción'}</b> en el lote y escribí las cantidades: con <b>Enter</b> pasás a la siguiente variedad y en la última se guarda.`}</div>
-    ${st.k !== 'pedido' ? `<div style="margin-top:12px">${pend.length ? `<span class="pill warn">${pend.length} pendiente(s)</span> <span class="small">${[...new Set(pend.sort((a, b) => a.fecha.localeCompare(b.fecha)).map(r => `<a href="#" onclick="UI.ws='${lunesDe(r.fecha)}';render();return false">L${r.lote} ${fmtD(r.fecha)}</a>`))].join(' · ')}</span>` : '<span class="pill ok">Nada pendiente</span>'}</div>` : ''}
   </div>`;
 }
 /* (carga rápida anterior, sin uso) */
@@ -611,8 +618,8 @@ function editarCorte(d, focusVid) {
       return `<div class="mrow corte"><div style="flex:1">
         <div class="vname">${vDot(v.id)} ${esc(vCorto(v.id))} ${cerrado(r) ? '<span class="pill dark">terminado</span>' : ''}</div>
         <div class="small muted">${soloPaso() ? `Cortado hasta ahora: <b>${tot}</b>` : `Producido: <b>${prod ?? '—'}</b> · Cortado hasta ahora: <b>${tot}</b>${prod !== null ? ` · Faltan: <b>${Math.max(0, prod - tot)}</b>` : ''}`}</div>
-        ${cs.length || legacy ? `<div class="clist">${legacy ? `<span class="cchip">${fmtDL(r.fecha_corte || localDay(r.cortado_at))} · <b>${legacy}</b></span>` : ''}${cs.map(c => `<span class="cchip">${fmtDL(c.fecha)} · <b>${c.cantidad}</b> <span class="muted">${esc(c.por || '')}</span>${puedeBorrar(c) ? ` <a href="#" title="Borrar esta carga" onclick="borrarCorte('${c.id}');return false">✕</a>` : ''}</span>`).join('')}</div>` : ''}
-        <label class="chk"><input type="checkbox" id="mt_${v.id}" ${cerrado(r) ? 'checked' : ''}> Terminé de cortar este lote <span class="muted">(lo que falta cuenta como descarte)</span></label>
+        ${cs.length || legacy ? `<div class="clist">${legacy ? `<div class="crow"><div><b>${legacy}</b> moldes<div class="small muted">${fmtDL(r.fecha_corte || localDay(r.cortado_at))}</div></div></div>` : ''}${cs.map(c => `<div class="crow"><div><b>${c.cantidad}</b> moldes<div class="small muted">${fmtDL(c.fecha)}${c.por ? ' · ' + esc(c.por) : ''}</div></div>${puedeBorrar(c) ? `<button type="button" class="cdel" onclick="borrarCorte('${c.id}')">✕ Borrar</button>` : ''}</div>`).join('')}</div>` : ''}
+        <label class="chk"><input type="checkbox" id="mt_${v.id}" ${cerrado(r) ? 'checked' : ''}><span>Terminé de cortar este lote<br><span class="small muted">Lo que falta cuenta como descarte</span></span></label>
       </div><div class="right"><div class="small muted" style="margin-bottom:4px">Agregar</div>${qInput('mq_' + v.id, '')}</div></div>`; }).join('')}</div>
     <label class="f">Fecha del corte</label><input type="date" id="e_f" value="${today()}" max="${today()}" min="${d}" style="max-width:220px">
     <div class="row" style="margin-top:20px"><button class="btn" style="flex:1" onclick="guardarModal()">Guardar</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>`);
